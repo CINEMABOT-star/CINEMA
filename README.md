@@ -8,11 +8,15 @@ Watch party privata e statica per guardare contenuti legali in contemporanea.
 - Copia il link della stanza e mandalo all'altra persona.
 - Il primo browser che apre la stanza diventa presentatore.
 - Chi entra dopo riceve automaticamente video, play/pausa e posizione corrente.
+- In alternativa premi `Condividi scheda/schermo` e scegli la scheda o finestra del film.
 
 ## Contenuti supportati
 
 - Link YouTube.
 - Link diretti a file video compatibili con il browser, per esempio `.mp4`, se il server consente la riproduzione da browser.
+- Condivisione schermo del browser tramite WebRTC.
+
+Per continuare a lavorare mentre l'altra persona guarda, scegli la scheda o la finestra dove gira il film. Evita di condividere lo schermo intero se non vuoi mostrare altre app o notifiche.
 
 Non integra servizi pirata o contenuti non autorizzati.
 
@@ -42,4 +46,3 @@ Il sito sara disponibile a un indirizzo simile:
 ```text
 https://cinemabot-star.github.io/CINEMA/
 ```
-

@@ -10,9 +10,12 @@ const els = {
   copyLinkBtn: document.querySelector("#copyLinkBtn"),
   mediaForm: document.querySelector("#mediaForm"),
   mediaUrl: document.querySelector("#mediaUrl"),
+  screen: document.querySelector("#screenPlayer"),
   youtube: document.querySelector("#youtubePlayer"),
   video: document.querySelector("#videoPlayer"),
   empty: document.querySelector("#emptyState"),
+  startScreenBtn: document.querySelector("#startScreenBtn"),
+  stopScreenBtn: document.querySelector("#stopScreenBtn"),
   playBtn: document.querySelector("#playBtn"),
   pauseBtn: document.querySelector("#pauseBtn"),
   syncBtn: document.querySelector("#syncBtn"),
@@ -28,8 +31,10 @@ let isHost = false;
 let youtubePlayer;
 let youtubeReady = false;
 let media = null;
+let screenStream = null;
 let suppressBroadcast = false;
 const clients = new Map();
+const screenCalls = new Map();
 
 init();
 
@@ -45,6 +50,8 @@ function init() {
   els.shareLink.value = window.location.href;
   els.copyLinkBtn.addEventListener("click", copyShareLink);
   els.mediaForm.addEventListener("submit", loadFromForm);
+  els.startScreenBtn.addEventListener("click", startScreenShare);
+  els.stopScreenBtn.addEventListener("click", stopScreenShare);
   els.playBtn.addEventListener("click", () => control("play"));
   els.pauseBtn.addEventListener("click", () => control("pause"));
   els.syncBtn.addEventListener("click", requestSync);
@@ -95,6 +102,7 @@ function becomeHostOrClient() {
     setStatus("Sei il presentatore");
     els.roleText.textContent = "Chi entra con questo link vedra il film e la posizione del presentatore.";
     attachHostHandlers(peer);
+    attachCallHandler(peer);
     updatePeers();
   });
 
@@ -109,6 +117,7 @@ function joinHost() {
   peer = new Peer(clientPeerId);
   peer.on("open", () => {
     hostConn = peer.connect(hostPeerId, { reliable: true });
+    attachCallHandler(peer);
     hostConn.on("open", () => {
       setStatus("Connesso alla stanza");
       els.roleText.textContent = "Stai seguendo il presentatore. Puoi chiedere una risincronizzazione se serve.";
@@ -135,8 +144,91 @@ function attachHostHandlers(host) {
     });
     conn.on("open", () => {
       if (media) conn.send({ type: "state", state: getState() });
+      if (screenStream) callPeerWithScreen(conn.peer);
     });
   });
+}
+
+function attachCallHandler(activePeer) {
+  activePeer.on("call", (call) => {
+    call.answer();
+    call.on("stream", (stream) => showScreenStream(stream, false));
+    call.on("close", clearRemoteScreen);
+    call.on("error", clearRemoteScreen);
+  });
+}
+
+async function startScreenShare() {
+  if (!navigator.mediaDevices?.getDisplayMedia) {
+    setStatus("Condivisione schermo non supportata");
+    return;
+  }
+
+  try {
+    screenStream = await navigator.mediaDevices.getDisplayMedia({
+      video: true,
+      audio: true,
+    });
+  } catch {
+    setStatus("Condivisione annullata");
+    return;
+  }
+
+  screenStream.getVideoTracks()[0]?.addEventListener("ended", stopScreenShare);
+  showScreenStream(screenStream, true);
+  els.startScreenBtn.disabled = true;
+  els.stopScreenBtn.disabled = false;
+  setStatus("Schermo in condivisione");
+
+  if (isHost) {
+    clients.forEach((conn) => callPeerWithScreen(conn.peer));
+  } else if (hostConn?.open) {
+    callPeerWithScreen(hostPeerId);
+  }
+}
+
+function callPeerWithScreen(peerId) {
+  if (!screenStream || !peer || screenCalls.has(peerId)) return;
+  const call = peer.call(peerId, screenStream);
+  if (!call) return;
+  screenCalls.set(peerId, call);
+  call.on("close", () => screenCalls.delete(peerId));
+  call.on("error", () => screenCalls.delete(peerId));
+}
+
+function stopScreenShare() {
+  if (screenStream) {
+    screenStream.getTracks().forEach((track) => track.stop());
+  }
+  screenStream = null;
+  screenCalls.forEach((call) => call.close());
+  screenCalls.clear();
+  els.startScreenBtn.disabled = false;
+  els.stopScreenBtn.disabled = true;
+  els.screen.srcObject = null;
+  els.screen.hidden = true;
+  els.empty.hidden = Boolean(media);
+  if (isHost) broadcast({ type: "screenStopped" });
+  else if (hostConn?.open) hostConn.send({ type: "screenStopped" });
+  setStatus("Condivisione fermata");
+}
+
+function showScreenStream(stream, muted) {
+  media = null;
+  els.screen.srcObject = stream;
+  els.screen.muted = muted;
+  els.screen.hidden = false;
+  els.youtube.hidden = true;
+  els.video.hidden = true;
+  els.empty.hidden = true;
+  els.screen.play().catch(() => setStatus("Premi play sul video condiviso"));
+}
+
+function clearRemoteScreen() {
+  if (screenStream) return;
+  els.screen.srcObject = null;
+  els.screen.hidden = true;
+  els.empty.hidden = Boolean(media);
 }
 
 function loadFromForm(event) {
@@ -171,6 +263,7 @@ function extractYouTubeId(rawUrl) {
 
 function loadMedia(nextMedia, state) {
   media = nextMedia;
+  clearLocalScreenPreview();
   els.empty.hidden = true;
   els.mediaUrl.value = nextMedia.url || "";
 
@@ -190,6 +283,13 @@ function loadMedia(nextMedia, state) {
   els.video.currentTime = state.time || 0;
   if (state.paused) els.video.pause();
   else els.video.play().catch(() => setStatus("Premi play per avviare il video"));
+}
+
+function clearLocalScreenPreview() {
+  if (!screenStream) {
+    els.screen.srcObject = null;
+    els.screen.hidden = true;
+  }
 }
 
 function waitForYouTube(callback) {
@@ -245,6 +345,9 @@ function getState() {
 function handleMessage(message) {
   if ((message.type === "state" || message.type === "heartbeat") && message.state) {
     applyState(message.state, message.type === "heartbeat");
+  }
+  if (message.type === "screenStopped") {
+    clearRemoteScreen();
   }
 }
 

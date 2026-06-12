@@ -20,19 +20,20 @@
     <main class="layout">
       <section class="stage" aria-label="Player condiviso">
         <div class="playerShell">
+          <video id="screenPlayer" class="screenPlayer" playsinline autoplay controls hidden></video>
           <div id="youtubePlayer" class="youtubePlayer" hidden></div>
           <video id="videoPlayer" class="videoPlayer" playsinline controls hidden></video>
           <div id="emptyState" class="emptyState">
-            <span class="playMark">▶</span>
+            <span class="playMark">Play</span>
             <h2>Nessun film caricato</h2>
-            <p>Incolla un link YouTube o un file video diretto per iniziare una stanza sincronizzata.</p>
+            <p>Condividi una scheda del browser oppure incolla un link YouTube/video diretto.</p>
           </div>
         </div>
 
         <div class="controls" aria-label="Controlli di riproduzione">
-          <button id="playBtn" type="button" title="Play">▶</button>
-          <button id="pauseBtn" type="button" title="Pausa">Ⅱ</button>
-          <button id="syncBtn" type="button" title="Sincronizza con chi presenta">⟳</button>
+          <button id="playBtn" type="button" title="Play">Play</button>
+          <button id="pauseBtn" type="button" title="Pausa">Pause</button>
+          <button id="syncBtn" type="button" title="Sincronizza con chi presenta">Sync</button>
           <label class="seekLabel" for="seekRange">
             <span id="currentTime">00:00</span>
             <input id="seekRange" type="range" min="0" max="1000" value="0" />
@@ -49,6 +50,17 @@
             <button id="copyLinkBtn" type="button">Copia link</button>
           </div>
           <p id="roleText" class="muted">Ruolo in caricamento...</p>
+        </section>
+
+        <section>
+          <h2>Condivisione schermo</h2>
+          <div class="shareControls">
+            <button id="startScreenBtn" type="button">Condividi scheda/schermo</button>
+            <button id="stopScreenBtn" type="button" class="secondary" disabled>Ferma</button>
+          </div>
+          <p class="muted">
+            Scegli la scheda o finestra del film. La condivisione resta attiva mentre lavori altrove, finche quella sorgente rimane aperta.
+          </p>
         </section>
 
         <section>
