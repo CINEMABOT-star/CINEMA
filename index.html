@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CINEMA Watch Party</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
+    <script defer src="./app.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Watch party privata</p>
+        <h1>CINEMA</h1>
+      </div>
+      <div class="status" id="connectionStatus">Avvio...</div>
+    </header>
+
+    <main class="layout">
+      <section class="stage" aria-label="Player condiviso">
+        <div class="playerShell">
+          <div id="youtubePlayer" class="youtubePlayer" hidden></div>
+          <video id="videoPlayer" class="videoPlayer" playsinline controls hidden></video>
+          <div id="emptyState" class="emptyState">
+            <span class="playMark">▶</span>
+            <h2>Nessun film caricato</h2>
+            <p>Incolla un link YouTube o un file video diretto per iniziare una stanza sincronizzata.</p>
+          </div>
+        </div>
+
+        <div class="controls" aria-label="Controlli di riproduzione">
+          <button id="playBtn" type="button" title="Play">▶</button>
+          <button id="pauseBtn" type="button" title="Pausa">Ⅱ</button>
+          <button id="syncBtn" type="button" title="Sincronizza con chi presenta">⟳</button>
+          <label class="seekLabel" for="seekRange">
+            <span id="currentTime">00:00</span>
+            <input id="seekRange" type="range" min="0" max="1000" value="0" />
+            <span id="duration">00:00</span>
+          </label>
+        </div>
+      </section>
+
+      <aside class="panel" aria-label="Impostazioni stanza">
+        <section>
+          <h2>Stanza</h2>
+          <div class="roomBox">
+            <input id="shareLink" type="text" readonly aria-label="Link stanza" />
+            <button id="copyLinkBtn" type="button">Copia link</button>
+          </div>
+          <p id="roleText" class="muted">Ruolo in caricamento...</p>
+        </section>
+
+        <section>
+          <h2>Film</h2>
+          <form id="mediaForm" class="mediaForm">
+            <label for="mediaUrl">Link video</label>
+            <input
+              id="mediaUrl"
+              type="url"
+              placeholder="https://www.youtube.com/watch?v=..."
+              autocomplete="off"
+            />
+            <button type="submit">Carica</button>
+          </form>
+          <p class="muted">
+            Usa contenuti che avete il diritto di vedere: YouTube, Vimeo/file diretti compatibili o un tuo hosting video.
+          </p>
+        </section>
+
+        <section>
+          <h2>Persone</h2>
+          <ul id="peerList" class="peerList"></ul>
+        </section>
+      </aside>
+    </main>
+  </body>
+</html>
